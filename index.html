@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aetheria: Kuis Horror 3D IoT</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewport3d"></div>
+  <div class="horror-vignette"></div>
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-left">
+      <div class="hud-card">
+        <div class="row-between">
+          <span id="hudLevel" class="badge-level">Level 1/10</span>
+          <span id="hudScore" class="score-text">⭐ Skor: 0</span>
+        </div>
+        <div id="hudLevelName" class="level-subtitle">Malam Pertama: Pinggiran Desa</div>
+        <div class="hud-row">
+          <span id="hudLantern">🏮 Lentera: MENYALA</span>
+        </div>
+        <div class="hud-row">
+          <span>Korek Api:</span>
+          <strong id="hudMatches">🔥🔥🔥 (3)</strong>
+        </div>
+        <div class="hud-row">
+          <span id="hudHouseLantern">🏠 Lentera Rumah: 12m</span>
+        </div>
+        <div class="hud-row">
+          <span>Item Bantuan:</span>
+          <strong id="hudItems">💡1  ✂️1  ⏸️0</strong>
+        </div>
+        <div class="hud-row">
+          <span id="hudGhostsLeft">📝 Soal Ruangan: 0/3</span>
+        </div>
+        <div class="hud-row">
+          <span id="hudNearestGhost">👣 Pemburu: Aman</span>
+        </div>
+        <div class="stamina-label">Stamina Lari [Shift]</div>
+        <div class="bar-wrap bar-sm">
+          <div id="staminaFill" class="bar-fill stamina-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div class="radar-wrap">
+        <canvas id="radarCanvas" width="166" height="166"></canvas>
+        <div class="radar-caption">Radar • 🟩Soal 🟡Lampu 🔵🔴👑Pemburu</div>
+      </div>
+      <div class="hud-actions">
+        <button id="btnMapMenu" class="hud-btn" type="button" title="Pilih Map">🗺️ Map</button>
+        <button id="btnMute" class="hud-btn" type="button" title="Suara Alam & Horor">🔊</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Crosshair & Prompts -->
+  <div class="crosshair">+</div>
+  <div id="toastBanner" class="toast hidden"></div>
+  <button id="confrontPrompt" class="interact-prompt hidden" type="button">[E] Interaksi</button>
+
+  <!-- Non-blocking Top Emergency Darkness Banner with 2 Relight Options -->
+  <div id="darknessBanner" class="darkness-banner hidden">
+    <div class="darkness-alert">⚠️ LENTERA PADAM! (<span id="darknessTimer">5.0s</span>)</div>
+    <p id="darknessGuide">Tekan [F] pakai Korek Api atau lari ke Lentera Rumah terdekat!</p>
+    <div class="darkness-bar-track">
+      <div id="darknessBarFill" class="darkness-bar-fill"></div>
+    </div>
+    <button id="relightMatchBtn" class="btn-fire btn-sm" type="button">🔥 Pakai Korek Api [F]</button>
+  </div>
+
+  <!-- Touch Controls for Mobile -->
+  <div class="mobile-controls">
+    <div class="dpad">
+      <button data-move="forward" class="dpad-btn up" type="button">▲</button>
+      <button data-move="left" class="dpad-btn left" type="button">◀</button>
+      <button data-move="right" class="dpad-btn right" type="button">▶</button>
+      <button data-move="back" class="dpad-btn down" type="button">▼</button>
+    </div>
+    <div class="mobile-actions">
+      <button id="btnMobileMatch" class="mobile-action-btn match" type="button">🔥 Korek</button>
+      <button id="btnMobileSprint" class="mobile-action-btn sprint" type="button">🏃 Lari</button>
+    </div>
+  </div>
+
+  <!-- Jumpscare Overlay -->
+  <div id="jumpscareOverlay" class="jumpscare-overlay hidden">
+    <div id="jumpscareTitle" class="jumpscare-title"></div>
+  </div>
+
+  <!-- Title Screen -->
+  <div id="titleScreen" class="overlay-screen">
+    <div class="title-box horror-box">
+      <div class="title-pill">AETHERIA • REALISTIC 3D HORROR QUIZ • IoT EDITION</div>
+      <h1>Aetheria: Malam Terkutuk IoT</h1>
+      <p id="selectedMapDesc">
+        Jelajahi desa tua 3D seluas <strong>216×216m</strong> yang bisa <strong>dimasuki seluruh bangunannya</strong>:
+        <strong>Rumah Penduduk, Rumah Sakit Tua, Balai Desa, Lumbung, Pos Ronda, Pasar</strong>, sungai berombak dengan
+        5 jembatan lengkung, dan rumput 3D bergoyang. Hantu berkeliaran baik <strong>di dalam gedung maupun di luar</strong>!
+      </p>
+
+      <div class="map-select-label">🗺️ Pilih Map Permainan (3 Lokasi):</div>
+      <div id="mapSelector" class="map-selector-grid">
+        <button type="button" class="map-card active" data-map="village">
+          <div class="map-card-icon">🏚️</div>
+          <strong>Map Desa</strong>
+          <span>Desa Terkutuk (Sekarang)</span>
+        </button>
+        <button type="button" class="map-card" data-map="city">
+          <div class="map-card-icon">🏙️</div>
+          <strong>Map Perkotaan</strong>
+          <span>Kota Mati Neon &amp; Gedung</span>
+        </button>
+        <button type="button" class="map-card" data-map="school">
+          <div class="map-card-icon">🏫</div>
+          <strong>Map Gedung Sekolah</strong>
+          <span>Full Indoor: Kelas, Lab &amp; Aula</span>
+        </button>
+      </div>
+
+      <div class="ghost-tiers-grid">
+        <div><strong>🟩 Titik Soal</strong><span>Cari di Ruangan (Radar)</span></div>
+        <div><strong>👻 Hantu Pemburu</strong><span>Mencari &amp; Mengejarmu!</span></div>
+        <div><strong>🏃 Kabur [Esc]</strong><span>Lari Jika Hantu Dekat</span></div>
+      </div>
+      <div class="warning-box">
+        <strong>📝 Misi Bertahan Hidup &amp; Lentera (5 Detik):</strong>
+        Temukan semua <b>Titik Soal</b> yang muncul di <b>Radar Mini (titik hijau/cyan 🟩)</b> di dalam ruangan dan selesaikan sebelum <b>Hantu Pemburu menemukanmu</b>!
+        <br />Salah menjawab = lentera padam (nyalakan dalam <b>5 detik</b> dengan <b>Korek [F]</b> atau <b>Lampu Aman</b>). Periksa meja/loker kosong (<b>[E]</b>) untuk item bantuan: <b>💡 Bantuan</b>, <b>✂️ Hapus Opsi</b>, <b>⏸️ Stop Waktu</b>, atau <b>🔥 +1 Korek</b>!
+      </div>
+      <div class="controls-grid">
+        <div><strong>WASD / Panah</strong><span>Berjalan &amp; Bersembunyi</span></div>
+        <div><strong>Mouse / Drag / Panah ◀▶</strong><span>Menoleh 360°</span></div>
+        <div><strong>Shift / E</strong><span>Lari / Kerjakan Soal / Periksa Meja</span></div>
+        <div><strong>F / 1–4 / Esc</strong><span>Korek Api / Jawab Soal / Kabur</span></div>
+      </div>
+      <button id="startBtn" class="btn-fire" type="button">🕯️ Masuk ke Desa Tua</button>
+    </div>
+  </div>
+
+  <!-- Ghost IoT Quiz Modal -->
+  <div id="quizModal" class="modal-backdrop hidden">
+    <div class="modal-card quiz-card horror-modal">
+      <div class="quiz-header">
+        <div>
+          <h2 id="quizGhostName">📝 Titik Soal Ruangan</h2>
+          <p id="quizMetaInfo" class="muted">Level 1 • Sangat Mudah • Pertanyaan 1/1</p>
+        </div>
+        <div class="quiz-badges">
+          <div id="quizDangerBadge" class="pill danger-pill">👣 Hantu: 30m</div>
+          <div id="quizTimerText" class="pill timer-pill">30d</div>
+        </div>
+      </div>
+
+      <div class="timer-track">
+        <div id="quizTimerFill" class="timer-fill"></div>
+      </div>
+
+      <div class="quiz-items-bar">
+        <span>Item Bantuan:</span>
+        <button id="itemHintBtn" class="item-btn" type="button">💡 Bantuan (1)</button>
+        <button id="itemElimBtn" class="item-btn" type="button">✂️ Hapus 1 Opsi (1)</button>
+        <button id="itemFreezeBtn" class="item-btn" type="button">⏸️ Stop Waktu (0)</button>
+      </div>
+
+      <div id="quizHintBox" class="quiz-hint hidden"></div>
+      <div id="quizQuestionText" class="quiz-question"></div>
+      <div id="quizOptions" class="quiz-options"></div>
+      <div id="quizFeedback" class="quiz-feedback hidden"></div>
+
+      <div class="quiz-footer">
+        <button id="quizFleeBtn" class="btn-flee" type="button">🏃 Kabur [Esc]</button>
+        <span class="muted">Salah = Lentera Padam!</span>
+        <button id="quizNextBtn" class="btn-accent hidden" type="button">Selesai! ✨</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div id="gameOverScreen" class="overlay-screen hidden">
+    <div class="title-box horror-box gameover-box">
+      <div class="gameover-skull">💀</div>
+      <h2>KEGELAPAN MENELANMU</h2>
+      <p id="gameOverReason"></p>
+      <p id="gameOverStats" class="muted"></p>
+      <div class="end-actions">
+        <button id="restartBtn" class="btn-fire" type="button">🔄 Coba Lagi dari Level 1</button>
+        <button id="gameOverMapBtn" class="btn-accent" type="button">🗺️ Pilih Map Lain</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Screen -->
+  <div id="victoryScreen" class="overlay-screen hidden">
+    <div class="title-box horror-box">
+      <div class="gameover-skull">🌅</div>
+      <h2 id="victoryTitle">FAJAR MENYINGSING DI DESA TUA!</h2>
+      <p id="victoryStats"></p>
+      <div class="end-actions">
+        <button id="victoryRestartBtn" class="btn-accent" type="button">🔄 Main Lagi</button>
+        <button id="victoryMapBtn" class="btn-fire" type="button">🗺️ Pilih Map Lain</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/game3d.js?v=3"></script>
+</body>
+</html>

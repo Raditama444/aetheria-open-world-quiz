@@ -1,0 +1,22 @@
+{
+  "name": "aetheria-open-world-quiz",
+  "version": "1.0.0",
+  "description": "Aetheria: Petualangan Kuis Open World - Game kuis RPG open-world berbasis HTML5 Canvas",
+  "main": "server.mjs",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs"
+  },
+  "keywords": [
+    "quiz",
+    "open-world",
+    "rpg",
+    "game",
+    "html5-canvas"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "three": "^0.187.0"
+  }
+}
